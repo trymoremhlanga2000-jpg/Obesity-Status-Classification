@@ -1,5 +1,7 @@
 streamlit==1.24.1
 scikit-learn==1.8.0
-pandas
-numpy
-joblib
+pandas==2.3.3
+numpy==1.26.4
+joblib==1.5.3
+Pillow>=10.0.0
+
