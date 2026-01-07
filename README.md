@@ -1,4 +1,4 @@
-# 🧬 Obesity Level Prediction System — Machine Learning GUI App
+# 🧬 Obesity Level Prediction System
 
 A desktop-based machine learning application that predicts an individual's obesity level using demographic, behavioral, and lifestyle data. The system integrates multiple supervised learning models and provides an intuitive Tkinter graphical user interface for real-time prediction and model comparison.
 
@@ -6,7 +6,7 @@ A desktop-based machine learning application that predicts an individual's obesi
 
 ## 📌 Project Overview
 
-The **Obesity Level Prediction System** is designed to estimate a person’s weight category based on physiological attributes, dietary habits, physical activity, and lifestyle behaviors. This project demonstrates the full machine learning lifecycle—from preprocessing and model training to deployment within a user-friendly desktop application.
+The **Obesity Level Prediction System** is designed to estimate a person’s weight category based on physiological attributes, dietary habits, physical activity, and lifestyle behaviors. This project demonstrates the full machine learning lifecycle, from preprocessing and model training to deployment within a user-friendly desktop application.
 
 Unlike single-model systems, this application allows users to select and compare multiple machine learning algorithms, making it suitable for educational, analytical, and portfolio demonstration purposes.
 
@@ -92,7 +92,6 @@ The application uses **Tkinter** to provide a modern, dark-themed desktop interf
 | Category | Tools |
 |------|------|
 | Programming Language | Python |
-| GUI Framework | Tkinter |
 | Machine Learning | Scikit-learn |
 | Model Persistence | Joblib |
 | Data Handling | Pandas |
