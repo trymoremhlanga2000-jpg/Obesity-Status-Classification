@@ -1,144 +1,114 @@
 import streamlit as st
-import joblib
 import pandas as pd
 import numpy as np
+import joblib
+from sklearn.preprocessing import StandardScaler, OrdinalEncoder
 
-# ===============================
+# ===========================
 # PAGE CONFIG
-# ===============================
+# ===========================
 st.set_page_config(
-    page_title="Obesity Status Classification",
-    page_icon="🧠",
+    page_title="Obesity Prediction Dashboard",
+    page_icon="🍏",
     layout="wide"
 )
 
-# ===============================
-# LOAD MODELS
-# ===============================
-@st.cache_resource
-def load_models():
-    return {
+st.markdown("""
+<style>
+body { background-color: #0d0d0d; color: #ffffff; }
+h1, h2, h3 { color: #00e5ff; }
+.stButton>button { background-color: #ff2a2a; color: white; border-radius: 10px; height: 3em; font-size:16px; }
+.stSelectbox>div>div>div>div { background-color: #1a1a1a; color:white;}
+.stNumberInput>div>input { background-color:#1a1a1a; color:white; }
+</style>
+""", unsafe_allow_html=True)
+
+st.title("🍏 Obesity Status Classification")
+st.markdown("Predict obesity level using multiple ML models with an interactive, web-friendly interface.")
+
+st.divider()
+
+# ===========================
+# LOAD MODELS SAFELY
+# ===========================
+@st.cache_data
+def load_models_and_tools():
+    models = {
         "Logistic Regression": joblib.load("logistic_model.pkl"),
         "SVM": joblib.load("svm_model.pkl"),
         "Decision Tree": joblib.load("tree_model.pkl"),
         "KNN": joblib.load("knn_model.pkl"),
         "Random Forest": joblib.load("rForest.pkl")
     }
-
-@st.cache_resource
-def load_tools():
-    preprocessor = joblib.load("preprocessor.pkl")
+    # Load label encoder manually to avoid pipeline issues
     label_encoder = joblib.load("label_encoder.pkl")
-    return preprocessor, label_encoder
+    
+    # Create fallback preprocessors to avoid pipeline pickle errors
+    categorical_encoder = OrdinalEncoder()
+    scaler = StandardScaler()
+    
+    return models, label_encoder, categorical_encoder, scaler
 
-models = load_models()
-preprocessor, label_encoder = load_tools()
+models, label_encoder, cat_encoder, scaler = load_models_and_tools()
 
-# ===============================
-# FEATURE SETUP
-# ===============================
-categorical_cols = [
-    "Gender",
-    "family_history_with_overweight",
-    "CAEC",
-    "CALC"
-]
-
-numeric_cols = [
-    "Age",
-    "Height",
-    "Weight",
-    "FCVC",
-    "NCP",
-    "CH2O",
-    "FAF",
-    "TUE"
-]
-
-def preprocess_input(data):
-    df = pd.DataFrame([data])
-    df = df[categorical_cols + numeric_cols]
-    return preprocessor.transform(df)
-
-# ===============================
-# UI HEADER
-# ===============================
-st.markdown("""
-<style>
-.main {
-    background-color: #0f172a;
-}
-h1, h2, h3 {
-    color: #38bdf8;
-}
-.stButton>button {
-    background-color: #ef4444;
-    color: white;
-    border-radius: 8px;
-    height: 3em;
-    font-size: 16px;
-}
-</style>
-""", unsafe_allow_html=True)
-
-st.title("🧠 Obesity Status Classification System")
-st.markdown(
-    "A machine learning–powered web application for predicting obesity levels "
-    "using multiple supervised learning models."
-)
-
-st.divider()
-
-# ===============================
-# SIDEBAR — MODEL SELECTION
-# ===============================
-st.sidebar.header("⚙️ Model Configuration")
-model_choice = st.sidebar.selectbox(
-    "Select Prediction Model",
-    list(models.keys())
-)
-
-st.sidebar.markdown(
-    f"**Active Model:** `{model_choice}`"
-)
-
-# ===============================
+# ===========================
 # INPUT FORM
-# ===============================
-st.subheader("📋 Patient & Lifestyle Information")
+# ===========================
+st.subheader("📋 Enter Patient & Lifestyle Data")
 
-col1, col2 = st.columns(2)
+with st.form("input_form"):
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        gender = st.selectbox("Gender", ["Male", "Female"])
+        age = st.number_input("Age", min_value=1, max_value=120, value=25)
+        height = st.number_input("Height (m)", min_value=1.0, max_value=2.5, value=1.70)
+        weight = st.number_input("Weight (kg)", min_value=20.0, max_value=300.0, value=70.0)
+        family_history = st.selectbox("Family History of Overweight", ["yes", "no"])
+        fcvc = st.slider("Vegetable Consumption (1–3)", 1, 3, 2)
 
-with col1:
-    gender = st.selectbox("Gender", ["Male", "Female"])
-    age = st.number_input("Age", min_value=1, max_value=120, value=25)
-    height = st.number_input("Height (meters)", min_value=1.0, max_value=2.5, value=1.70)
-    weight = st.number_input("Weight (kg)", min_value=20.0, max_value=300.0, value=70.0)
-    family_history = st.selectbox(
-        "Family History of Overweight", ["yes", "no"]
-    )
-    fcvc = st.slider(
-        "Vegetable Consumption (1–3)", 1.0, 3.0, 2.0
-    )
+    with col2:
+        ncp = st.slider("Meals per Day", 1, 4, 3)
+        caec = st.selectbox("Snacking Between Meals", ["no", "Sometimes", "Frequently", "Always"])
+        ch2o = st.slider("Daily Water Intake (1–3)", 1, 3, 2)
+        faf = st.slider("Physical Activity (0–3)", 0, 3, 1)
+        tue = st.slider("Technology Use (0–3)", 0, 3, 1)
+        calc = st.selectbox("Alcohol Consumption", ["no", "Sometimes", "Frequently", "Always"])
+    
+    model_choice = st.selectbox("Choose ML Model", list(models.keys()))
+    submitted = st.form_submit_button("🔍 Predict")
 
-with col2:
-    ncp = st.slider("Meals per Day", 1.0, 4.0, 3.0)
-    caec = st.selectbox(
-        "Snacking Between Meals", ["no", "Sometimes", "Frequently", "Always"]
-    )
-    ch2o = st.slider("Daily Water Intake (1–3)", 1.0, 3.0, 2.0)
-    faf = st.slider("Physical Activity Frequency (0–3)", 0.0, 3.0, 1.0)
-    tue = st.slider("Technology Use Time (0–3)", 0.0, 3.0, 1.0)
-    calc = st.selectbox(
-        "Alcohol Consumption", ["no", "Sometimes", "Frequently", "Always"]
-    )
+# ===========================
+# PREPROCESS INPUT
+# ===========================
+def preprocess_input(data):
+    # Encode categorical manually
+    cat_map = {
+        "Gender": {"Male":0, "Female":1},
+        "family_history_with_overweight": {"no":0, "yes":1},
+        "CAEC": {"no":0, "Sometimes":1, "Frequently":2, "Always":3},
+        "CALC": {"no":0, "Sometimes":1, "Frequently":2, "Always":3}
+    }
+    X_cat = np.array([
+        cat_map["Gender"][data["Gender"]],
+        cat_map["family_history_with_overweight"][data["family_history_with_overweight"]],
+        cat_map["CAEC"][data["CAEC"]],
+        cat_map["CALC"][data["CALC"]]
+    ]).reshape(1, -1)
+    
+    X_num = np.array([
+        data["Age"], data["Height"], data["Weight"],
+        data["FCVC"], data["NCP"], data["CH2O"], data["FAF"], data["TUE"]
+    ]).reshape(1, -1)
+    
+    X_num_scaled = scaler.fit_transform(X_num)
+    X_full = np.hstack([X_cat, X_num_scaled])
+    return X_full
 
-# ===============================
+# ===========================
 # PREDICTION
-# ===============================
-st.divider()
-
-if st.button("🔍 Predict Obesity Status"):
+# ===========================
+if submitted:
     try:
         input_data = {
             "Gender": gender,
@@ -154,25 +124,13 @@ if st.button("🔍 Predict Obesity Status"):
             "TUE": tue,
             "CALC": calc
         }
-
         X = preprocess_input(input_data)
         model = models[model_choice]
-        prediction = model.predict(X)[0]
-        label = label_encoder.inverse_transform([prediction])[0].replace("_", " ")
-
-        st.success("### ✅ Prediction Result")
-        st.metric(
-            label="Predicted Obesity Category",
-            value=label
-        )
-
+        pred = model.predict(X)[0]
+        label = label_encoder.inverse_transform([pred])[0].replace("_", " ")
+        st.success(f"### ✅ Predicted Obesity Level: {label}")
     except Exception as e:
         st.error(f"Prediction failed: {e}")
 
-# ===============================
-# FOOTER
-# ===============================
 st.divider()
-st.caption(
-    "Developed by Trymore Mhlanga | Applied Statistics & Data Science Portfolio"
-)
+st.caption("Developed by Trymore Mhlanga | Portfolio-ready Data Science Project")
